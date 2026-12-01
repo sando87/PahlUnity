@@ -99,7 +99,10 @@ namespace PahlUnity
                 return;
 
             // 콜라이더 이벤트는 콜라이더가 붙어있는 객체에게만 이벤트가 전달 되도록 하기 위함
-            if (gameObject != mCollider2D.gameObject)
+            if (mCollider2D != null && gameObject != mCollider2D.gameObject)
+                return;
+
+            if (mCollider3D != null && gameObject != mCollider3D.gameObject)
                 return;
 
             uint mask = _InteractableWith & signal;
