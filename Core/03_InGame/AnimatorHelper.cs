@@ -15,11 +15,13 @@ namespace PahlUnity
         Animator mAnimator = null;
         AnimStateEvent[] mAnimStateEvents = new AnimStateEvent[MaxLayerCount];
         int mAnimEventStateIDCounter = 0;
-        int mCurrentAnimEventStateID = 0;
+
+        // 애니메이터 이벤트가 첫 프레임에 있으면 StateEnter보다 먼저 호출되는 문제 때문에 주석 처리
+        // int mCurrentAnimEventStateID = 0;
 
         public int CurrentStateNameHash => mAnimator.GetCurrentAnimatorStateInfo(0).shortNameHash;
         public float CurrentNormalizedTime => mAnimator.GetCurrentAnimatorStateInfo(0).normalizedTime;
-        public int FireIndex { get; private set; } = -1;
+        // public int FireIndex { get; private set; } = -1;
         public event Action<bool> OnFootstep;
 
         void Awake()
@@ -264,14 +266,14 @@ namespace PahlUnity
 
         public void InvokeEventEnter(int stateNameHash, int layer)
         {
-            FireIndex = -1;
+            // FireIndex = -1;
 
-            if (mAnimStateEvents[layer] != null
-            && mAnimStateEvents[layer].AnimStateNameHash == stateNameHash
-            && mAnimStateEvents[layer].Layer == layer)
-            {
-                mCurrentAnimEventStateID = mAnimStateEvents[layer].AnimEventID;
-            }
+            // if (mAnimStateEvents[layer] != null
+            // && mAnimStateEvents[layer].AnimStateNameHash == stateNameHash
+            // && mAnimStateEvents[layer].Layer == layer)
+            // {
+            //     mCurrentAnimEventStateID = mAnimStateEvents[layer].AnimEventID;
+            // }
         }
         // public void InvokeEventLoopStart(int stateNameHash, int layer)
         // {
@@ -284,11 +286,11 @@ namespace PahlUnity
         // }
         public void InvokeEventMiddle(int stateNameHash, int index, int layer)
         {
-            FireIndex = index;
+            // FireIndex = index;
 
             if (mAnimStateEvents[layer] != null
-            && mAnimStateEvents[layer].AnimStateNameHash == stateNameHash
-            && mAnimStateEvents[layer].AnimEventID == mCurrentAnimEventStateID)
+            && mAnimStateEvents[layer].AnimStateNameHash == stateNameHash)
+            // && mAnimStateEvents[layer].AnimEventID == mCurrentAnimEventStateID)
             {
                 mAnimStateEvents[layer].IsFired = true;
                 mAnimStateEvents[layer].FireIndex = index;
@@ -297,11 +299,11 @@ namespace PahlUnity
         }
         public void InvokeEventLeave(int stateNameHash, int layer)
         {
-            FireIndex = -1;
+            // FireIndex = -1;
 
             if (mAnimStateEvents[layer] != null
             && mAnimStateEvents[layer].AnimStateNameHash == stateNameHash
-            && mAnimStateEvents[layer].AnimEventID == mCurrentAnimEventStateID
+            // && mAnimStateEvents[layer].AnimEventID == mCurrentAnimEventStateID
             && mAnimStateEvents[layer].Layer == layer)
             {
                 mAnimStateEvents[layer].IsEnd = true;
