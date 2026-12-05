@@ -17,11 +17,12 @@ namespace PahlUnity
         int mAnimEventStateIDCounter = 0;
 
         // 애니메이터 이벤트가 첫 프레임에 있으면 StateEnter보다 먼저 호출되는 문제 때문에 주석 처리
-        // int mCurrentAnimEventStateID = 0;
+        int mCurrentAnimEventStateID = 0;
+
+        AnimFirePendingEvent[] mAnimFirePendingEvents = new AnimFirePendingEvent[MaxLayerCount];
 
         public int CurrentStateNameHash => mAnimator.GetCurrentAnimatorStateInfo(0).shortNameHash;
         public float CurrentNormalizedTime => mAnimator.GetCurrentAnimatorStateInfo(0).normalizedTime;
-        // public int FireIndex { get; private set; } = -1;
         public event Action<bool> OnFootstep;
 
         void Awake()
@@ -212,46 +213,46 @@ namespace PahlUnity
         public void Fire()
         {
             int curStateHashName = mAnimator.GetCurrentAnimatorStateInfo(0).shortNameHash;
-            InvokeEventMiddle(curStateHashName, 0, 0);
+            mAnimFirePendingEvents[0].SetPendingEvent(curStateHashName, 0);
         }
 
         public void HitAtLayer(int layer)
         {
             int curStateHashName = mAnimator.GetCurrentAnimatorStateInfo(layer).shortNameHash;
-            InvokeEventMiddle(curStateHashName, 0, layer);
+            mAnimFirePendingEvents[layer].SetPendingEvent(curStateHashName, 0);
         }
 
         public void Hit()
         {
             int curStateHashName = mAnimator.GetCurrentAnimatorStateInfo(0).shortNameHash;
-            InvokeEventMiddle(curStateHashName, 0, 0);
+            mAnimFirePendingEvents[0].SetPendingEvent(curStateHashName, 0);
         }
 
         public void Hit0()
         {
             int curStateHashName = mAnimator.GetCurrentAnimatorStateInfo(0).shortNameHash;
-            InvokeEventMiddle(curStateHashName, 0, 0);
+            mAnimFirePendingEvents[0].SetPendingEvent(curStateHashName, 0);
         }
         public void Hit1()
         {
             int curStateHashName = mAnimator.GetCurrentAnimatorStateInfo(0).shortNameHash;
-            InvokeEventMiddle(curStateHashName, 1, 0);
+            mAnimFirePendingEvents[0].SetPendingEvent(curStateHashName, 1);
         }
         public void Hit2()
         {
             int curStateHashName = mAnimator.GetCurrentAnimatorStateInfo(0).shortNameHash;
-            InvokeEventMiddle(curStateHashName, 2, 0);
+            mAnimFirePendingEvents[0].SetPendingEvent(curStateHashName, 2);
         }
         public void Hit3()
         {
             int curStateHashName = mAnimator.GetCurrentAnimatorStateInfo(0).shortNameHash;
-            InvokeEventMiddle(curStateHashName, 3, 0);
+            mAnimFirePendingEvents[0].SetPendingEvent(curStateHashName, 3);
         }
 
         public void Shoot()
         {
             int curStateHashName = mAnimator.GetCurrentAnimatorStateInfo(0).shortNameHash;
-            InvokeEventMiddle(curStateHashName, 0, 0);
+            mAnimFirePendingEvents[0].SetPendingEvent(curStateHashName, 0);
         }
 
         public void FootR()
@@ -266,14 +267,12 @@ namespace PahlUnity
 
         public void InvokeEventEnter(int stateNameHash, int layer)
         {
-            // FireIndex = -1;
-
-            // if (mAnimStateEvents[layer] != null
-            // && mAnimStateEvents[layer].AnimStateNameHash == stateNameHash
-            // && mAnimStateEvents[layer].Layer == layer)
-            // {
-            //     mCurrentAnimEventStateID = mAnimStateEvents[layer].AnimEventID;
-            // }
+            if (mAnimStateEvents[layer] != null
+            && mAnimStateEvents[layer].AnimStateNameHash == stateNameHash
+            && mAnimStateEvents[layer].Layer == layer)
+            {
+                mCurrentAnimEventStateID = mAnimStateEvents[layer].AnimEventID;
+            }
         }
         // public void InvokeEventLoopStart(int stateNameHash, int layer)
         // {
@@ -284,26 +283,29 @@ namespace PahlUnity
         //         mAnimStateEvents[layer].onLoopStart?.Invoke();
         //     }
         // }
-        public void InvokeEventMiddle(int stateNameHash, int index, int layer)
+        public void InvokeEventUpdate(int stateNameHash, int layer)
         {
-            // FireIndex = index;
-
             if (mAnimStateEvents[layer] != null
-            && mAnimStateEvents[layer].AnimStateNameHash == stateNameHash)
-            // && mAnimStateEvents[layer].AnimEventID == mCurrentAnimEventStateID)
+            && mAnimStateEvents[layer].AnimStateNameHash == stateNameHash
+            && mAnimStateEvents[layer].AnimEventID == mCurrentAnimEventStateID)
             {
-                mAnimStateEvents[layer].IsFired = true;
-                mAnimStateEvents[layer].FireIndex = index;
-                mAnimStateEvents[layer].onFire?.Invoke(index);
+                if (mAnimFirePendingEvents[layer].IsPending
+                && mAnimFirePendingEvents[layer].StateShortNameHash == stateNameHash)
+                {
+                    int fireIndex = mAnimFirePendingEvents[layer].FireIndex;
+                    mAnimFirePendingEvents[layer].ClearPendingEvent();
+
+                    mAnimStateEvents[layer].IsFired = true;
+                    mAnimStateEvents[layer].FireIndex = fireIndex;
+                    mAnimStateEvents[layer].onFire?.Invoke(fireIndex);
+                }
             }
         }
         public void InvokeEventLeave(int stateNameHash, int layer)
         {
-            // FireIndex = -1;
-
             if (mAnimStateEvents[layer] != null
             && mAnimStateEvents[layer].AnimStateNameHash == stateNameHash
-            // && mAnimStateEvents[layer].AnimEventID == mCurrentAnimEventStateID
+            && mAnimStateEvents[layer].AnimEventID == mCurrentAnimEventStateID
             && mAnimStateEvents[layer].Layer == layer)
             {
                 mAnimStateEvents[layer].IsEnd = true;
@@ -374,5 +376,25 @@ namespace PahlUnity
         //         }
         //     }
         // }
+    }
+
+    public struct AnimFirePendingEvent
+    {
+        public bool IsPending;
+        public int StateShortNameHash;
+        public int FireIndex;
+
+        public void SetPendingEvent(int stateShortNameHash, int fireIndex)
+        {
+            IsPending = true;
+            StateShortNameHash = stateShortNameHash;
+            FireIndex = fireIndex;
+        }
+        public void ClearPendingEvent()
+        {
+            IsPending = false;
+            StateShortNameHash = 0;
+            FireIndex = 0;
+        }
     }
 }

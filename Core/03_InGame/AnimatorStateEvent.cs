@@ -20,18 +20,13 @@ namespace PahlUnity
                 mHelper.InvokeEventEnter(stateInfo.shortNameHash, layerIndex);
         }
 
-        // public override void OnStateUpdate(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
-        // {
-        //     base.OnStateUpdate(animator, stateInfo, layerIndex);
+        public override void OnStateUpdate(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
+        {
+            base.OnStateUpdate(animator, stateInfo, layerIndex);
 
-        //     int loop = Mathf.FloorToInt(stateInfo.normalizedTime);
-        //     if (loop == mLastLoop)
-        //         return;
-
-        //     mLastLoop = loop;
-        //     if (mHelper != null)
-        //         mHelper.InvokeEventLoopStart(stateInfo.shortNameHash, layerIndex);
-        // }
+            if (mHelper != null)
+                mHelper.InvokeEventUpdate(stateInfo.shortNameHash, layerIndex);
+        }
 
         public override void OnStateExit(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
         {
