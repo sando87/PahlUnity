@@ -13,11 +13,32 @@ namespace PahlUnity
         public override float Opacity { get => mSpriteRenderer.color.a; set => mSpriteRenderer.ExSetAlpha(value); }
         public override bool FlipX { get => mSpriteRenderer.flipX; set => mSpriteRenderer.flipX = value; }
 
+        public override float Emission
+        {
+            get
+            {
+                return mEmission;
+            }
+            set
+            {
+                mEmission = value;
+                UpdateEmission();
+            }
+        }
+
         SpriteRenderer mSpriteRenderer;
+        ShaderController mShaderCtrl;
+        float mEmission = 0;
 
         void Awake()
         {
             mSpriteRenderer = GetComponent<SpriteRenderer>();
+            mShaderCtrl = GetComponent<ShaderController>();
+        }
+
+        void UpdateEmission()
+        {
+            mShaderCtrl.SetFloat("_FlashAmount", mEmission);
         }
 
     }

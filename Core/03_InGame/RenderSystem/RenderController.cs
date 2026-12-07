@@ -139,9 +139,9 @@ namespace PahlUnity
             }
         }
 
-        public void DoTwinkle(float duration)
+        public void DoTwinkle(float duration, float emission = 0.5f)
         {
-            SetEmission(0.5f);
+            SetEmission(emission);
             this.ExDelayedCoroutine(duration, () =>
             {
                 SetEmission(0);
