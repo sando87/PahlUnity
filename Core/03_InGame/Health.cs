@@ -43,6 +43,8 @@ namespace PahlUnity
 
         protected BaseObject mBaseObj = null;
 
+        public LockCounter LockDamagable = new LockCounter();
+
         protected virtual void Awake()
         {
             mBaseObj = this.ExGetBase();
@@ -97,7 +99,7 @@ namespace PahlUnity
         }
         public void GetDamaged(IDamageInfo damage, BaseObject attacker)
         {
-            if (IsDead || damage.Value <= 0) return;
+            if (IsDead || damage.Value <= 0 || LockDamagable.IsLocked) return;
 
             HealthInfo before = GetCurrentHealthInfo();
             mCurrentHP -= damage.Value;
