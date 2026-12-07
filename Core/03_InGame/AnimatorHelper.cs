@@ -6,10 +6,25 @@ using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.Events;
 
+#if UNITY_EDITOR
+using UnityEditor.Animations;
+#endif
+
 namespace PahlUnity
 {
+    [System.Serializable]
+    public class AnimLengthInfo
+    {
+        public string StateName = "";
+        public float Length = 0f;
+    }
+
     public class AnimatorHelper : MonoBehaviour
     {
+        [SerializeField]
+        [NaughtyAttributes.ReadOnly]
+        AnimLengthInfo[] _AnimLengthInfos = Array.Empty<AnimLengthInfo>();
+
         const int MaxLayerCount = 2;
 
         Animator mAnimator = null;
@@ -21,6 +36,9 @@ namespace PahlUnity
 
         AnimFirePendingEvent[] mAnimFirePendingEvents = new AnimFirePendingEvent[MaxLayerCount];
 
+        // 애니메이터의 State별 기본 애니메이션 길이 세팅
+        Dictionary<int, float> mAnimLengths = new Dictionary<int, float>();
+
         public int CurrentStateNameHash => mAnimator.GetCurrentAnimatorStateInfo(0).shortNameHash;
         public float CurrentNormalizedTime => mAnimator.GetCurrentAnimatorStateInfo(0).normalizedTime;
         public event Action<bool> OnFootstep;
@@ -28,6 +46,7 @@ namespace PahlUnity
         void Awake()
         {
             mAnimator = GetComponent<Animator>();
+            CacheAnimLengths();
         }
 
         public void PlayAnim(int stateNameHash, int layer = 0)
@@ -146,6 +165,23 @@ namespace PahlUnity
         //         mAnimStateEvents[layer] = null;
         //     }
         // }
+
+        void CacheAnimLengths()
+        {
+            mAnimLengths.Clear();
+            for (int i = 0; i < _AnimLengthInfos.Length; i++)
+            {
+                mAnimLengths.Add(Animator.StringToHash(_AnimLengthInfos[i].StateName), _AnimLengthInfos[i].Length);
+            }
+        }
+
+        public float GetAnimLength(int stateNameHash)
+        {
+            if (mAnimLengths.TryGetValue(stateNameHash, out float length))
+                return length;
+
+            return 0f;
+        }
 
         public void SetAnimStateEvent(AnimStateEvent animEventState)
         {
@@ -313,6 +349,79 @@ namespace PahlUnity
                 mAnimStateEvents[layer] = null;
             }
         }
+
+#if UNITY_EDITOR
+        [NaughtyAttributes.Button("Update Anim Length")]
+        void UpdateAnimLengthInfos()
+        {
+            Animator animator = GetComponent<Animator>();
+            RuntimeAnimatorController runtimeController = animator.runtimeAnimatorController;
+            if (runtimeController is AnimatorOverrideController overrideController)
+                runtimeController = overrideController.runtimeAnimatorController;
+
+            AnimatorController controller = runtimeController as AnimatorController;
+            List<AnimLengthInfo> infos = new List<AnimLengthInfo>();
+            AnimatorControllerLayer[] layers = controller.layers;
+            for (int i = 0; i < layers.Length; i++)
+            {
+                if (layers[i].syncedLayerIndex >= 0)
+                    continue;
+
+                CollectStateLengths(layers[i].stateMachine, infos);
+            }
+
+            _AnimLengthInfos = infos.ToArray();
+        }
+
+        void CollectStateLengths(AnimatorStateMachine stateMachine, List<AnimLengthInfo> infos)
+        {
+            ChildAnimatorState[] states = stateMachine.states;
+            for (int i = 0; i < states.Length; i++)
+            {
+                AnimatorState state = states[i].state;
+                float speed = Mathf.Abs(state.speed);
+                float length = GetMotionLength(state.motion);
+                if (speed > 0f)
+                    length /= speed;
+
+                infos.Add(new AnimLengthInfo
+                {
+                    StateName = state.name,
+                    Length = length
+                });
+            }
+
+            ChildAnimatorStateMachine[] children = stateMachine.stateMachines;
+            for (int i = 0; i < children.Length; i++)
+                CollectStateLengths(children[i].stateMachine, infos);
+        }
+
+        float GetMotionLength(Motion motion)
+        {
+            if (motion is AnimationClip clip)
+                return clip.length;
+
+            if (motion is BlendTree tree)
+            {
+                float maxLength = 0f;
+                ChildMotion[] children = tree.children;
+                for (int i = 0; i < children.Length; i++)
+                {
+                    float childLength = GetMotionLength(children[i].motion);
+                    float timeScale = Mathf.Abs(children[i].timeScale);
+                    if (timeScale > 0f)
+                        childLength /= timeScale;
+
+                    if (childLength > maxLength)
+                        maxLength = childLength;
+                }
+
+                return maxLength;
+            }
+
+            return 0f;
+        }
+#endif
     }
 
     public class AnimStateEvent
