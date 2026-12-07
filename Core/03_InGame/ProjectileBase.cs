@@ -22,27 +22,30 @@ namespace PahlUnity
         protected List<HitColliderInfo> mHitColliders = new();
         protected int mTargetLayerMask = 0;
         protected Vector3 mStartPos = Vector3.zero;
+        protected List<BaseObject> mAlreadyHitTargets = null;
 
         public event Action OnStart;
         public event Action<HitColliderInfo> OnHit;
         public event Action OnEnd;
 
-        public static ProjectileBase Create(ProjectileBase prefab, Vector3 position, Vector3 direction, int targetLayerMask)
+        public static ProjectileBase Create(ProjectileBase prefab, Vector3 position, Vector3 direction, int targetLayerMask, List<BaseObject> alreadyHitTargets = null)
         {
             Quaternion rotation = direction == Vector3.zero ? Quaternion.identity : Quaternion.LookRotation(direction);
             ProjectileBase obj = Instantiate(prefab, position, rotation);
             obj.gameObject.SetActive(true);
             obj.mStartPos = position;
             obj.mTargetLayerMask = targetLayerMask;
+            obj.mAlreadyHitTargets = alreadyHitTargets;
             obj._AttackCollider.SetTargetLayerMask(targetLayerMask);
             return obj;
         }
-        public static ProjectileBase Create(ProjectileBase prefab, Vector3 position, Quaternion rotation, int targetLayerMask)
+        public static ProjectileBase Create(ProjectileBase prefab, Vector3 position, Quaternion rotation, int targetLayerMask, List<BaseObject> alreadyHitTargets = null)
         {
             ProjectileBase obj = Instantiate(prefab, position, rotation);
             obj.gameObject.SetActive(true);
             obj.mStartPos = position;
             obj.mTargetLayerMask = targetLayerMask;
+            obj.mAlreadyHitTargets = alreadyHitTargets;
             obj._AttackCollider.SetTargetLayerMask(targetLayerMask);
             return obj;
         }
@@ -63,7 +66,7 @@ namespace PahlUnity
         {
             _AttackCollider.OnInteractEnter3D += (col) =>
             {
-                HitColliderInfo colInfo = new HitColliderInfo { Collider = col, HitTime = Time.time, Projectile = this };
+                HitColliderInfo colInfo = new HitColliderInfo { Collider = col, HitTime = Time.time, Projectile = this, HitObject = col.ExGetBase() };
                 mHitColliders.Add(colInfo);
 
                 DoHit(colInfo);
@@ -206,6 +209,15 @@ namespace PahlUnity
 
         protected virtual void DoHit(HitColliderInfo colInfo)
         {
+            if (Stats.SkipOverlappedTarget)
+            {
+                if (mAlreadyHitTargets != null && mAlreadyHitTargets.Contains(colInfo.HitObject))
+                    return;
+
+                mAlreadyHitTargets?.Add(colInfo.HitObject);
+            }
+
+
             colInfo.HitTime = Time.time;
             OnHit?.Invoke(colInfo);
 
@@ -235,6 +247,7 @@ namespace PahlUnity
         {
             public float HitTime;
             public Collider Collider;
+            public BaseObject HitObject;
             public ProjectileBase Projectile;
         }
     }
@@ -255,5 +268,6 @@ namespace PahlUnity
         public bool EndOnEnemyHit;
         public bool EndOnTerrainHit;
         public float DestroyDelay;
+        public bool SkipOverlappedTarget;
     }
 }
