@@ -18,6 +18,11 @@ namespace PahlUnity
 
         int mIndex = 0;
 
+        public void SetRenderer(SpriteRenderer renderer)
+        {
+            _Renderer = renderer;
+        }
+
         void OnEnable()
         {
             if (_Renderer == null)
@@ -27,7 +32,7 @@ namespace PahlUnity
                 StartAnimation();
         }
 
-        public void StartAnimation()
+        public void StartAnimation(Action onEnd = null)
         {
             mIndex = 0;
             int repeatCount = _Loop ? -1 : _Sprites.Length;
@@ -37,7 +42,7 @@ namespace PahlUnity
             if (!_Loop)
             {
                 float delay = _Interval * repeatCount;
-                this.ExDelayedCoroutine(delay, OnEndAnimation);
+                this.ExDelayedCoroutine(delay, () => { OnEndAnimation(); onEnd?.Invoke(); });
             }
         }
 
