@@ -2,12 +2,14 @@ using System;
 using DG.Tweening;
 using Unity.VisualScripting;
 using UnityEngine;
+using UnityEngine.Events;
 
 namespace PahlUnity
 {
     public class ObjectBody2D : ObjectBodyBase
     {
         [SerializeField] BoxCollider2D _ThinPlatform = null;
+        [SerializeField] UnityEvent<bool> _OnTurn = new();
 
         BoxCollider2D mCollider = null;
 
@@ -53,6 +55,7 @@ namespace PahlUnity
 
             Vector3 front = worldDir > 0 ? Vector3.forward : Vector3.back;
             transform.rotation = Quaternion.LookRotation(front, transform.up);
+            _OnTurn?.Invoke(worldDir > 0);
             OnTurn?.Invoke(worldDir > 0);
         }
         public void Turn(float worldDir)
