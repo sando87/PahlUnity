@@ -175,12 +175,13 @@ namespace PahlUnity
             }
         }
 
-        public float GetAnimLength(int stateNameHash)
+        public float GetAnimLength(string stateName, float fallbackLength = 0f)
         {
-            if (mAnimLengths.TryGetValue(stateNameHash, out float length))
+            int hash = Animator.StringToHash(stateName);
+            if (mAnimLengths.TryGetValue(hash, out float length))
                 return length;
 
-            return 0f;
+            return fallbackLength;
         }
 
         public void SetAnimStateEvent(AnimStateEvent animEventState)
