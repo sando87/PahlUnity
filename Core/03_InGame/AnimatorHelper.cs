@@ -39,8 +39,8 @@ namespace PahlUnity
         // 애니메이터의 State별 기본 애니메이션 길이 세팅
         Dictionary<int, float> mAnimLengths = new Dictionary<int, float>();
 
-        public int CurrentStateNameHash => mAnimator.GetCurrentAnimatorStateInfo(0).shortNameHash;
-        public float CurrentNormalizedTime => mAnimator.GetCurrentAnimatorStateInfo(0).normalizedTime;
+        public int GetCurrentStateNameHash(int layer) => mAnimator.GetCurrentAnimatorStateInfo(layer).shortNameHash;
+        public float GetCurrentNormalizedTime(int layer) => mAnimator.GetCurrentAnimatorStateInfo(layer).normalizedTime;
         public event Action<bool> OnFootstep;
 
         void Awake()
@@ -234,10 +234,6 @@ namespace PahlUnity
         public bool GetParamBool(int paramNameHash)
         {
             return mAnimator.GetBool(paramNameHash);
-        }
-        public int GetCurrentStateNameHash(int layer)
-        {
-            return mAnimator.GetCurrentAnimatorStateInfo(layer).shortNameHash;
         }
         public void SetLayerWeight(int layer, float weight)
         {
