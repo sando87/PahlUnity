@@ -22,6 +22,9 @@ namespace PahlUnity
         public event Action<Collider2D> OnDetectEnter;
         public event Action<Collider2D> OnDetectExit;
 
+        private bool mIsLocked = false;
+        public bool IsLocked { get => mIsLocked; set => SetLockState(value); }
+
         Collider2D mCollider = null;
         ContactFilter2D mContactFilter;
         Collider2D[] mResults = new Collider2D[32];
@@ -46,6 +49,16 @@ namespace PahlUnity
             StartDetectCoroutine();
         }
 
+        void SetLockState(bool isLocked)
+        {
+            mIsLocked = isLocked;
+            if (isLocked)
+            {
+                StopDetectCoroutine();
+                ClearDetectedColliders(true);
+            }
+        }
+
         void OnTriggerEnter2D(Collider2D col)
         {
             if (_DetectionMethod != DetectionMethod.UnityTrigger)
@@ -53,6 +66,9 @@ namespace PahlUnity
 
             // if (!IsDetectable(col))
             //     return;
+
+            if (IsLocked)
+                return;
 
             if (mDetectedColliders.Add(col))
             {
@@ -88,6 +104,9 @@ namespace PahlUnity
 
         void DetectColliders()
         {
+            if (IsLocked)
+                return;
+
             if (mCollider == null)
                 return;
 
@@ -147,7 +166,7 @@ namespace PahlUnity
 
         bool IsDetectable(Collider2D col)
         {
-            if (col == null || col == mCollider)
+            if (col == null || col == mCollider || IsLocked)
                 return false;
 
             int layerMask = 1 << col.gameObject.layer;
@@ -164,6 +183,9 @@ namespace PahlUnity
 
         void StartDetectCoroutine()
         {
+            if (IsLocked)
+                return;
+
             if (_DetectionMethod != DetectionMethod.CustomOverlap)
                 return;
 

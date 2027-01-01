@@ -9,7 +9,8 @@ namespace PahlUnity
         [SerializeField, InteractMaskSelector] uint _InteractableWith = 0;
 
         public uint MyProperty => _MyProperty;
-        public bool LockInteract { get; set; } = false;
+        private bool mIsLocked = false;
+        public bool LockInteract { get => mIsLocked; set => SetLockState(value); }
 
         public event Action<Collider2D> OnInteractEnter2D;
         public event Action<Collider2D> OnInteractLeave2D;
@@ -35,6 +36,19 @@ namespace PahlUnity
                 mCollider3D.OnDetectEnter += OnDetectEnter3D;
                 mCollider3D.OnDetectExit += OnDetectLeave3D;
             }
+        }
+
+        void SetLockState(bool isLocked)
+        {
+            if (mCollider2D != null)
+            {
+                mCollider2D.IsLocked = isLocked;
+            }
+            if (mCollider3D != null)
+            {
+                mCollider3D.IsLocked = isLocked;
+            }
+            mIsLocked = isLocked;
         }
 
         public void SetTargetLayerMask(LayerMask targetLayerMask)
