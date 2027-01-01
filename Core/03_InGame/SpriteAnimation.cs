@@ -16,7 +16,20 @@ namespace PahlUnity
 
         public event UnityAction OnAnimEnd { add => _OnAnimEnd.AddListener(value); remove => _OnAnimEnd.RemoveListener(value); }
 
+        const float DefaultPlaySpeed = 1f;
+
         int mIndex = 0;
+
+        public float Duration
+        {
+            get
+            {
+                if (_Sprites == null)
+                    return 0f;
+
+                return _Interval * _Sprites.Length;
+            }
+        }
 
         public void SetRenderer(SpriteRenderer renderer)
         {
@@ -34,14 +47,24 @@ namespace PahlUnity
 
         public void StartAnimation(Action onEnd = null)
         {
+            StartAnimation(DefaultPlaySpeed, onEnd);
+        }
+
+        public void StartAnimation(float speed, Action onEnd = null)
+        {
+            float playSpeed = speed;
+            if (playSpeed <= 0f)
+                playSpeed = DefaultPlaySpeed;
+
+            float interval = _Interval / playSpeed;
             mIndex = 0;
             int repeatCount = _Loop ? -1 : _Sprites.Length;
             StopAllCoroutines();
-            this.ExRepeatCoroutine(_Interval, () => _Renderer.sprite = _Sprites[mIndex++ % _Sprites.Length], repeatCount);
+            this.ExRepeatCoroutine(interval, () => _Renderer.sprite = _Sprites[mIndex++ % _Sprites.Length], repeatCount);
 
             if (!_Loop)
             {
-                float delay = _Interval * repeatCount;
+                float delay = interval * repeatCount;
                 this.ExDelayedCoroutine(delay, () => { OnEndAnimation(); onEnd?.Invoke(); });
             }
         }
